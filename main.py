@@ -26,18 +26,34 @@ ENTRY = (
     "greenfield, `--compat` allows one logged legacy `any` per file."
 )
 
+MAX_CHARS = 1000
 OUTPUT_PATH = "/output/entry.txt"
 
 
-def main() -> None:
-    text = ENTRY
+def validate(text: str) -> str:
+    """Enforce the competition gate: 1-1000 characters, non-blank, valid UTF-8."""
     if not text.strip():
         raise SystemExit("entry text is empty or only whitespace")
-    if not 1 <= len(text) <= 1000:
+    if text != text.strip():
+        raise SystemExit("entry text has leading or trailing whitespace")
+    if "\r" in text:
+        raise SystemExit("entry text contains a carriage return")
+    if not 1 <= len(text) <= MAX_CHARS:
         raise SystemExit(
-            "entry text is %d characters, outside the 1-1000 gate" % len(text)
+            "entry text is %d characters, outside the 1-%d gate"
+            % (len(text), MAX_CHARS)
         )
-    text.encode("utf-8")  # gate requires valid UTF-8
+    encoded = text.encode("utf-8")  # gate requires valid UTF-8
+    if len(encoded) > MAX_CHARS:
+        raise SystemExit(
+            "entry text is %d UTF-8 bytes, outside the 1-%d gate"
+            % (len(encoded), MAX_CHARS)
+        )
+    return text
+
+
+def main() -> None:
+    text = validate(ENTRY)
     os.makedirs(os.path.dirname(OUTPUT_PATH), exist_ok=True)
     with open(OUTPUT_PATH, "w", encoding="utf-8", newline="\n") as fh:
         fh.write(text)
